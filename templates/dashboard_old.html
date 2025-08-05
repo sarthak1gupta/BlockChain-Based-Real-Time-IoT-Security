@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IoT Sensor Dashboard</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            padding: 20px 0;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+        }
+
+        .header-content {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .logo h1 {
+            font-size: 2rem;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .status-bar {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .connection-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 20px;
+            background: rgba(40, 167, 69, 0.1);
+            color: #28a745;
+            font-weight: 600;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #28a745;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .last-update {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 30px 20px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .stat-card h3 {
+            font-size: 1.1rem;
+            color: #666;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .stat-unit {
+            font-size: 1rem;
+            color: #888;
+            font-weight: 400;
+        }
+
+        .device-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .device-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .device-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .device-name {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .device-status {
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .device-status.active {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .device-status.inactive {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .sensor-readings {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .sensor-item {
+            text-align: center;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .sensor-item:hover {
+            background: #e9ecef;
+            transform: scale(1.02);
+        }
+
+        .sensor-icon {
+            font-size: 2rem;
+            margin-bottom: 10px;
+        }
+
+        .sensor-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 5px;
+        }
+
+        .sensor-label {
+            font-size: 0.9rem;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .charts-section {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            margin-bottom: 30px;
+        }
+
+        .charts-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .charts-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .chart-controls {
+            display: flex;
+            gap: 10px;
+        }
+
+        .chart-btn {
+            padding: 8px 16px;
+            border: 2px solid #1e3c72;
+            background: transparent;
+            color: #1e3c72;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .chart-btn.active,
+        .chart-btn:hover {
+            background: #1e3c72;
+            color: white;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 400px;
+            margin-bottom: 20px;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+
+        .no-data-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #1e3c72;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .alert {
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border-left: 4px solid #17a2b8;
+        }
+
+        .alert-warning {
+            background: #fff3cd;
+            color: #856404;
+            border-left: 4px solid #ffc107;
+        }
+
+        .blockchain-status {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .blockchain-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .blockchain-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        @media (max-width: 768px) {
+            .header-content {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            .logo h1 {
+                font-size: 1.5rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+                gap: 20px;
+            }
+
+            .device-grid {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+
+            .sensor-readings {
+                grid-template-columns: 1fr;
+            }
+
+            .chart-container {
+                height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-content">
+            <div class="logo">
+                <div style="font-size: 2rem;">🌐</div>
+                <h1>IoT Sensor Dashboard</h1>
+            </div>
+            <div class="status-bar">
+                <div class="connection-status">
+                    <div class="status-dot"></div>
+                    <span>Live Data</span>
+                </div>
+                <div class="last-update">
+                    Last Update: <span id="lastUpdate">Loading...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <!-- Blockchain Status -->
+        <div class="blockchain-status">
+            <div class="blockchain-info">
+                <div class="blockchain-icon">⛓️</div>
+                <div>
+                    <div style="font-weight: 600; margin-bottom: 5px;">Blockchain Integration</div>
+                    <div style="font-size: 0.9rem; color: #666;">
+                        <span id="blockchainCount">0</span> records logged on Sepolia testnet
+                    </div>
+                </div>
+            </div>
+            <div style="color: #28a745; font-weight: 600;">✓ Secured</div>
+        </div>
+
+        <!-- Summary Stats -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>🌡️ Average Temperature</h3>
+                <div class="stat-value" id="avgTemp">--</div>
+                <div class="stat-unit">°C</div>
+            </div>
+            <div class="stat-card">
+                <h3>💧 Average Humidity</h3>
+                <div class="stat-value" id="avgHumidity">--</div>
+                <div class="stat-unit">%</div>
+            </div>
+            <div class="stat-card">
+                <h3>🌊 Average Water Level</h3>
+                <div class="stat-value" id="avgWaterLevel">--</div>
+                <div class="stat-unit">%</div>
+            </div>
+            <div class="stat-card">
+                <h3>📏 Average Distance</h3>
+                <div class="stat-value" id="avgDistance">--</div>
+                <div class="stat-unit">cm</div>
+            </div>
+        </div>
+
+        <!-- Device Cards -->
+        <div id="devicesContainer" class="device-grid">
+            <div class="loading">
+                <div class="spinner"></div>
+            </div>
+        </div>
+
+        <!-- Charts Section -->
+        <div class="charts-section">
+            <div class="charts-header">
+                <h2 class="charts-title">📊 Historical Data</h2>
+                <div class="chart-controls">
+                    <button class="chart-btn active" onclick="showChart('temperature')">Temperature</button>
+                    <button class="chart-btn" onclick="showChart('humidity')">Humidity</button>
+                    <button class="chart-btn" onclick="showChart('water_level')">Water Level</button>
+                    <button class="chart-btn" onclick="showChart('distance')">Distance</button>
+                </div>
+            </div>
+            <div class="chart-container">
+                <canvas id="sensorChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let sensorData = [];
+        let currentChart = null;
+        let currentChartType = 'temperature';
+        
+        // Update interval (10 seconds)
+        const UPDATE_INTERVAL = 10000;
+        
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', function() {
+            loadSensorData();
+            setInterval(loadSensorData, UPDATE_INTERVAL);
+        });
+
+        // Load sensor data from API
+        async function loadSensorData() {
+            try {
+                const response = await fetch('/api/sensor_data');
+                const data = await response.json();
+                
+                if (data && data.length > 0) {
+                    sensorData = data;
+                    updateLastUpdateTime();
+                    updateSummaryStats();
+                    updateDeviceCards();
+                    updateChart();
+                    updateBlockchainCount();
+                } else {
+                    showNoDataMessage();
+                }
+            } catch (error) {
+                console.error('Error loading sensor data:', error);
+                showErrorMessage();
+            }
+        }
+
+        // Update last update time
+        function updateLastUpdateTime() {
+            const now = new Date();
+            document.getElementById('lastUpdate').textContent = now.toLocaleTimeString();
+        }
+
+        // Update summary statistics
+        function updateSummaryStats() {
+            if (sensorData.length === 0) return;
+            
+            const latest = sensorData.slice(0, 20); // Last 20 readings
+            
+            const avgTemp = calculateAverage(latest, 'temperature');
+            const avgHumidity = calculateAverage(latest, 'humidity');
+            const avgWaterLevel = calculateAverage(latest, 'water_level');
+            const avgDistance = calculateAverage(latest, 'distance');
+            
+            document.getElementById('avgTemp').textContent = avgTemp.toFixed(1);
+            document.getElementById('avgHumidity').textContent = avgHumidity.toFixed(1);
+            document.getElementById('avgWaterLevel').textContent = avgWaterLevel.toFixed(1);
+            document.getElementById('avgDistance').textContent = avgDistance.toFixed(1);
+        }
+
+        // Calculate average for a sensor type
+        function calculateAverage(data, sensorType) {
+            const values = data.filter(item => item[sensorType] !== null)
+                              .map(item => parseFloat(item[sensorType]));
+            
+            if (values.length === 0) return 0;
+            return values.reduce((sum, val) => sum + val, 0) / values.length;
+        }
+
+        // Update device cards
+        function updateDeviceCards() {
+            const container = document.getElementById('devicesContainer');
+            
+            // Group data by device_id
+            const deviceGroups = groupByDevice(sensorData);
+            
+            if (Object.keys(deviceGroups).length === 0) {
+                container.innerHTML = '<div class="no-data"><div class="no-data-icon">📱</div><h3>No Active Devices</h3><p>No sensor data available. Please check if devices are registered and active.</p></div>';
+                return;
+            }
+            
+            let html = '';
+            
+            Object.keys(deviceGroups).forEach(deviceId => {
+                const deviceData = deviceGroups[deviceId];
+                const latestReading = deviceData[0]; // Most recent reading
+                const isActive = isDeviceActive(deviceData);
+                
+                html += `
+                    <div class="device-card">
+                        <div class="device-header">
+                            <div class="device-name">📱 ${deviceId}</div>
+                            <div class="device-status ${isActive ? 'active' : 'inactive'}">
+                                ${isActive ? 'Active' : 'Inactive'}
+                            </div>
+                        </div>
+                        <div class="sensor-readings">
+                            <div class="sensor-item">
+                                <div class="sensor-icon">🌡️</div>
+                                <div class="sensor-value">${latestReading.temperature ? latestReading.temperature.toFixed(1) : '--'}</div>
+                                <div class="sensor-label">Temperature °C</div>
+                            </div>
+                            <div class="sensor-item">
+                                <div class="sensor-icon">💧</div>
+                                <div class="sensor-value">${latestReading.humidity ? latestReading.humidity.toFixed(1) : '--'}</div>
+                                <div class="sensor-label">Humidity %</div>
+                            </div>
+                            <div class="sensor-item">
+                                <div class="sensor-icon">🌊</div>
+                                <div class="sensor-value">${latestReading.water_level ? latestReading.water_level.toFixed(1) : '--'}</div>
+                                <div class="sensor-label">Water Level %</div>
+                            </div>
+                            <div class="sensor-item">
+                                <div class="sensor-icon">📏</div>
+                                <div class="sensor-value">${latestReading.distance ? latestReading.distance.toFixed(1) : '--'}</div>
+                                <div class="sensor-label">Distance cm</div>
+                            </div>
+                        </div>
+                        <div style="margin-top: 15px; padding-top: 15px; border-top: 1px solid #e9ecef;">
+                            <div style="display: flex; justify-content: space-between; font-size: 0.8rem; color: #666;">
+                                <span>Last Reading: ${new Date(latestReading.timestamp).toLocaleTimeString()}</span>
+                                <span>${latestReading.blockchain_logged ? '⛓️ Logged' : '⏳ Pending'}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+
+        // Group sensor data by device ID
+        function groupByDevice(data) {
+            const groups = {};
+            data.forEach(item => {
+                if (!groups[item.device_id]) {
+                    groups[item.device_id] = [];
+                }
+                groups[item.device_id].push(item);
+            });
+            
+            // Sort each group by timestamp (newest first)
+            Object.keys(groups).forEach(deviceId => {
+                groups[deviceId].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+            });
+            
+            return groups;
+        }
+
+        // Check if device is active (received data in last 5 minutes)
+        function isDeviceActive(deviceData) {
+            if (deviceData.length === 0) return false;
+            
+            const latestReading = new Date(deviceData[0].timestamp);
+            const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
+            
+            return latestReading > fiveMinutesAgo;
+        }
+
+        // Update chart
+        function updateChart() {
+            const ctx = document.getElementById('sensorChart').getContext('2d');
+            
+            if (currentChart) {
+                currentChart.destroy();
+            }
+            
+            const chartData = prepareChartData(currentChartType);
+                
+            currentChart = new Chart(ctx, {
+                type: 'line',
+                data: chartData,
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            type: 'time',
+                            time: {
+                                parser: 'YYYY-MM-DDTHH:mm:ss.sssZ',
+                                displayFormats: {
+                                    minute: 'HH:mm',
+                                    hour: 'HH:mm'
+                                }
+                            },
+                            title: {
+                                display: true,
+                                text: 'Time'
+                            }
+                        },
+                        y: {
+                            title: {
+                                display: true,
+                                text: getYAxisLabel(currentChartType)
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                        },
+                        title: {
+                            display: true,
+                            text: `${getChartTitle(currentChartType)} - Last 24 Hours`
+                        }
+                    },
+                    elements: {
+                        point: {
+                            radius: 3,
+                            hoverRadius: 6
+                        },
+                        line: {
+                            tension: 0.4
+                        }
+                    }
+                }
+            });
+        }
+
+        // Prepare data for charts
+        function prepareChartData(sensorType) {
+            const deviceGroups = groupByDevice(sensorData);
+            const datasets = [];
+            
+            const colors = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF', '#FF9F40'];
+            let colorIndex = 0;
+            
+            Object.keys(deviceGroups).forEach(deviceId => {
+                const deviceData = deviceGroups[deviceId]
+                    .filter(item => item[sensorType] !== null)
+                    .slice(0, 50) // Last 50 readings
+                    .reverse(); // Oldest first for chart
+                
+                if (deviceData.length > 0) {
+                    datasets.push({
+                        label: deviceId,
+                        data: deviceData.map(item => ({
+                            x: item.timestamp,
+                            y: item[sensorType]
+                        })),
+                        borderColor: colors[colorIndex % colors.length],
+                        backgroundColor: colors[colorIndex % colors.length] + '20',
+                        fill: false,
+                        tension: 0.4
+                    });
+                    colorIndex++;
+                }
+            });
+            
+            return { datasets };
+        }
+
+        // Get chart title
+        function getChartTitle(sensorType) {
+            const titles = {
+                temperature: '🌡️ Temperature',
+                humidity: '💧 Humidity',
+                water_level: '🌊 Water Level',
+                distance: '📏 Distance'
+            };
+            return titles[sensorType] || sensorType;
+        }
+
+        // Get Y-axis label
+        function getYAxisLabel(sensorType) {
+            const labels = {
+                temperature: 'Temperature (°C)',
+                humidity: 'Humidity (%)',
+                water_level: 'Water Level (%)',
+                distance: 'Distance (cm)'
+            };
+            return labels[sensorType] || sensorType;
+        }
+
+        // Show chart for specific sensor type
+        function showChart(sensorType) {
+            // Update button states
+            document.querySelectorAll('.chart-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.target.classList.add('active');
+            
+            currentChartType = sensorType;
+            updateChart();
+        }
+
+        // Update blockchain count
+        function updateBlockchainCount() {
+            const loggedCount = sensorData.filter(item => item.blockchain_logged).length;
+            document.getElementById('blockchainCount').textContent = loggedCount;
+        }
+
+        // Show no data message
+        function showNoDataMessage() {
+            document.getElementById('devicesContainer').innerHTML = `
+                <div class="no-data">
+                    <div class="no-data-icon">📊</div>
+                    <h3>No Data Available</h3>
+                    <p>Waiting for sensor data from registered devices...</p>
+                </div>
+            `;
+        }
+
+        // Show error message
+        function showErrorMessage() {
+            document.getElementById('devicesContainer').innerHTML = `
+                <div class="alert alert-warning">
+                    <span>⚠️</span>
+                    <div>
+                        <strong>Connection Error</strong><br>
+                        Unable to load sensor data. Please check your connection and try again.
+                    </div>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>

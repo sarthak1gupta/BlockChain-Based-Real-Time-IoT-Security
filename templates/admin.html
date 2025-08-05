@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IoT Admin Panel</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/web3/1.10.0/web3.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-content {
+            padding: 30px;
+        }
+
+        .wallet-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            border-left: 5px solid #667eea;
+        }
+
+        .wallet-status {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .status-indicator {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #dc3545;
+        }
+
+        .status-dot.connected {
+            background: #28a745;
+        }
+
+        .connect-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .connect-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .connect-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .form-section {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            border: 1px solid #e9ecef;
+        }
+
+        .form-section h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.4rem;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .submit-btn {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(40, 167, 69, 0.4);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .logs-section {
+            background: #212529;
+            color: #ffffff;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .logs-section h3 {
+            color: #ffffff;
+            margin-bottom: 15px;
+        }
+
+        .log-entry {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px;
+            margin: 5px 0;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+
+        .alert {
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 4px solid;
+        }
+
+        .alert-success {
+            background: #d4edda;
+            color: #155724;
+            border-color: #28a745;
+        }
+
+        .alert-error {
+            background: #f8d7da;
+            color: #721c24;
+            border-color: #dc3545;
+        }
+
+        .alert-info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border-color: #17a2b8;
+        }
+
+        .device-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .device-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+            border-left: 4px solid #667eea;
+        }
+
+        .device-card h4 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .device-status {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .device-status.active {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .device-status.inactive {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 15px;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔧 IoT Admin Panel</h1>
+            <p>Secure Device Management & Blockchain Integration</p>
+        </div>
+
+        <div class="main-content">
+            <!-- MetaMask Connection Section -->
+            <div class="wallet-section">
+                <div class="wallet-status">
+                    <div class="status-indicator">
+                        <div class="status-dot" id="connectionStatus"></div>
+                        <span id="connectionText">MetaMask Not Connected</span>
+                    </div>
+                    <button class="connect-btn" id="connectWallet">Connect MetaMask</button>
+                </div>
+                <div id="walletInfo" style="display: none;">
+                    <p><strong>Address:</strong> <span id="walletAddress"></span></p>
+                    <p><strong>Network:</strong> <span id="networkName"></span></p>
+                    <p><strong>Balance:</strong> <span id="walletBalance"></span> ETH</p>
+                </div>
+            </div>
+
+            <!-- Alerts Section -->
+            <div id="alertsContainer"></div>
+
+            <!-- Device Registration Form -->
+            <div class="form-section">
+                <h3>📱 Register New IoT Device</h3>
+                <form id="deviceRegistrationForm">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label for="deviceId">Device ID</label>
+                            <input type="text" id="deviceId" name="deviceId" required 
+                                   placeholder="e.g., RPi_abc123def456">
+                        </div>
+                        <div class="form-group">
+                            <label for="publicKeyX">Public Key X (64 hex chars)</label>
+                            <input type="text" id="publicKeyX" name="publicKeyX" required 
+                                   placeholder="e.g., 1234567890abcdef..." maxlength="64">
+                        </div>
+                        <div class="form-group">
+                            <label for="publicKeyY">Public Key Y (64 hex chars)</label>
+                            <input type="text" id="publicKeyY" name="publicKeyY" required 
+                                   placeholder="e.g., fedcba0987654321..." maxlength="64">
+                        </div>
+                        <div class="form-group">
+                            <label for="macAddressHash">MAC Address Hash (64 hex chars)</label>
+                            <input type="text" id="macAddressHash" name="macAddressHash" required 
+                                   placeholder="e.g., a1b2c3d4e5f6..." maxlength="64">
+                        </div>
+                        <div class="form-group">
+                            <label for="firmwareHash">Firmware Hash (64 hex chars)</label>
+                            <input type="text" id="firmwareHash" name="firmwareHash" required 
+                                   placeholder="e.g., 6f5e4d3c2b1a..." maxlength="64">
+                        </div>
+                    </div>
+                    <button type="submit" class="submit-btn" id="registerBtn" disabled>
+                        Register Device on Blockchain
+                    </button>
+                </form>
+            </div>
+
+            <!-- Registered Devices Section -->
+            <div class="form-section">
+                <h3>📋 Registered Devices</h3>
+                <button class="connect-btn" onclick="loadDevices()">Refresh Device List</button>
+                <div id="devicesList" class="device-list">
+                    <!-- Devices will be loaded here -->
+                </div>
+            </div>
+
+            <!-- System Logs -->
+            <div class="logs-section">
+                <h3>📊 System Logs</h3>
+                <div id="systemLogs">
+                    <div class="log-entry">System initialized. Waiting for MetaMask connection...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let web3;
+        let userAccount;
+        let contract;
+        
+        // These will be populated by loadConfig()
+        let CONTRACT_ABI = [];
+        let CONTRACT_ADDRESS = "";
+        
+        // Load configuration and contract ABI
+        async function loadConfig() {
+            try {
+                // Try to load from static files first
+                let config, abi;
+                
+                try {
+                    const configResponse = await fetch('/static/config.json');
+                    config = await configResponse.json();
+                } catch (error) {
+                    // Fallback - try root directory
+                    const configResponse = await fetch('/config.json');
+                    config = await configResponse.json();
+                }
+                
+                try {
+                    const abiResponse = await fetch('/static/contract_abi.json');
+                    abi = await abiResponse.json();
+                } catch (error) {
+                    // Fallback - try root directory  
+                    const abiResponse = await fetch('/contract_abi.json');
+                    abi = await abiResponse.json();
+                }
+                
+                CONTRACT_ABI.length = 0; // Clear existing array
+                CONTRACT_ABI.push(...abi); // Add all elements from loaded ABI
+                CONTRACT_ADDRESS = config.contract_address;
+                
+                addLog('Configuration loaded successfully');
+                addLog(`Contract Address: ${CONTRACT_ADDRESS}`);
+                addLog(`ABI loaded with ${CONTRACT_ABI.length} methods`);
+                
+            } catch (error) {
+                addLog(`Error loading configuration: ${error.message}`, 'error');
+                // Show user-friendly error
+                showAlert('Failed to load configuration files. Please ensure config.json and contract_abi.json are accessible.', 'error');
+            }
+        }
+
+        // Initialize Web3 and MetaMask connection
+        async function initWeb3() {
+            if (typeof window.ethereum !== 'undefined') {
+                web3 = new Web3(window.ethereum);
+                
+                // Check if already connected
+                const accounts = await web3.eth.getAccounts();
+                if (accounts.length > 0) {
+                    await updateWalletInfo(accounts[0]);
+                }
+                
+                // Listen for account changes
+                window.ethereum.on('accountsChanged', function (accounts) {
+                    if (accounts.length > 0) {
+                        updateWalletInfo(accounts[0]);
+                    } else {
+                        resetWalletInfo();
+                    }
+                });
+                
+                // Listen for network changes
+                window.ethereum.on('chainChanged', function (chainId) {
+                    location.reload();
+                });
+                
+                addLog('Web3 initialized successfully');
+            } else {
+                addLog('MetaMask not detected. Please install MetaMask.', 'error');
+                showAlert('MetaMask not detected. Please install MetaMask to use this admin panel.', 'error');
+            }
+        }
+
+        // Connect to MetaMask
+        async function connectWallet() {
+            try {
+                const accounts = await window.ethereum.request({ 
+                    method: 'eth_requestAccounts' 
+                });
+                
+                if (accounts.length > 0) {
+                    await updateWalletInfo(accounts[0]);
+                    addLog(`Connected to MetaMask: ${accounts[0]}`);
+                    showAlert('Successfully connected to MetaMask!', 'success');
+                }
+            } catch (error) {
+                addLog(`Connection error: ${error.message}`, 'error');
+                showAlert(`Failed to connect: ${error.message}`, 'error');
+            }
+        }
+
+        // Update wallet information display
+        async function updateWalletInfo(account) {
+            userAccount = account;
+            
+            // Update UI
+            document.getElementById('connectionStatus').classList.add('connected');
+            document.getElementById('connectionText').textContent = 'MetaMask Connected';
+            document.getElementById('connectWallet').textContent = 'Connected';
+            document.getElementById('connectWallet').disabled = true;
+            document.getElementById('registerBtn').disabled = false;
+            
+            // Display wallet info
+            document.getElementById('walletAddress').textContent = account;
+            document.getElementById('walletInfo').style.display = 'block';
+            
+            // Get network info
+            const networkId = await web3.eth.net.getId();
+            const networkName = getNetworkName(networkId);
+            document.getElementById('networkName').textContent = networkName;
+            
+            // Get balance
+            const balance = await web3.eth.getBalance(account);
+            const balanceEth = web3.utils.fromWei(balance, 'ether');
+            document.getElementById('walletBalance').textContent = parseFloat(balanceEth).toFixed(4);
+            
+            // Initialize contract
+            if (CONTRACT_ADDRESS && CONTRACT_ABI.length > 0) {
+                try {
+                    contract = new web3.eth.Contract(CONTRACT_ABI, CONTRACT_ADDRESS);
+                    addLog('Smart contract initialized successfully');
+                    addLog(`Contract methods available: ${Object.keys(contract.methods).length}`);
+                } catch (error) {
+                    addLog(`Contract initialization error: ${error.message}`, 'error');
+                    showAlert('Failed to initialize smart contract. Please check the contract address and ABI.', 'error');
+                }
+            } else {
+                addLog('Contract not initialized - missing address or ABI', 'error');
+            }
+        }
+
+        // Reset wallet information
+        function resetWalletInfo() {
+            userAccount = null;
+            contract = null;
+            document.getElementById('connectionStatus').classList.remove('connected');
+            document.getElementById('connectionText').textContent = 'MetaMask Not Connected';
+            document.getElementById('connectWallet').textContent = 'Connect MetaMask';
+            document.getElementById('connectWallet').disabled = false;
+            document.getElementById('registerBtn').disabled = true;
+            document.getElementById('walletInfo').style.display = 'none';
+            addLog('MetaMask disconnected');
+        }
+
+        // Get network name by ID
+        function getNetworkName(networkId) {
+            const networks = {
+                1: 'Ethereum Mainnet',
+                3: 'Ropsten Testnet',
+                4: 'Rinkeby Testnet',
+                5: 'Goerli Testnet',
+                11155111: 'Sepolia Testnet',
+                137: 'Polygon Mainnet',
+                80001: 'Polygon Mumbai Testnet',
+                56: 'BSC Mainnet',
+                97: 'BSC Testnet'
+            };
+            return networks[networkId] || `Unknown Network (${networkId})`;
+        }
+
+        // Register device on blockchain
+        async function registerDevice(formData) {
+            try {
+                if (!contract || !userAccount) {
+                    throw new Error('Wallet not connected or contract not initialized');
+                }
+
+                addLog('Starting device registration...');
+                showAlert('Registering device on blockchain...', 'info');
+
+                // Validate input lengths
+                if (formData.publicKeyX.length !== 64 || formData.publicKeyY.length !== 64 ||
+                    formData.macAddressHash.length !== 64 || formData.firmwareHash.length !== 64) {
+                    throw new Error('All hash fields must be exactly 64 hexadecimal characters');
+                }
+
+                // Convert device ID to bytes32
+                const deviceIdBytes32 = web3.utils.padRight(web3.utils.asciiToHex(formData.deviceId), 64);
+                
+                // Convert hex strings to bytes32
+                const publicKeyX = '0x' + formData.publicKeyX;
+                const publicKeyY = '0x' + formData.publicKeyY;
+                const macHash = '0x' + formData.macAddressHash;
+                const firmwareHash = '0x' + formData.firmwareHash;
+
+                addLog(`Device ID (bytes32): ${deviceIdBytes32}`);
+                addLog(`Public Key X: ${publicKeyX}`);
+                addLog(`Public Key Y: ${publicKeyY}`);
+
+                // Check if registerDevice method exists
+                if (!contract.methods.registerDevice) {
+                    throw new Error('registerDevice method not found in contract ABI');
+                }
+
+                // Estimate gas
+                const gasEstimate = await contract.methods.registerDevice(
+                    deviceIdBytes32,
+                    publicKeyX,
+                    publicKeyY,
+                    macHash,
+                    firmwareHash
+                ).estimateGas({ from: userAccount });
+
+                addLog(`Estimated gas: ${gasEstimate}`);
+
+                // Send transaction
+                const result = await contract.methods.registerDevice(
+                    deviceIdBytes32,
+                    publicKeyX,
+                    publicKeyY,
+                    macHash,
+                    firmwareHash
+                ).send({
+                    from: userAccount,
+                    gas: Math.floor(gasEstimate * 1.2) // Add 20% buffer
+                });
+
+                addLog(`Device registered successfully! TX: ${result.transactionHash}`);
+                showAlert(`Device registered successfully! Transaction: ${result.transactionHash}`, 'success');
+                
+                // Clear form
+                document.getElementById('deviceRegistrationForm').reset();
+                
+                // Refresh device list
+                setTimeout(loadDevices, 2000);
+
+            } catch (error) {
+                addLog(`Registration error: ${error.message}`, 'error');
+                showAlert(`Registration failed: ${error.message}`, 'error');
+                
+                // Additional debugging info
+                if (error.message.includes('revert')) {
+                    addLog('Transaction reverted. Check if device ID already exists or if you have sufficient permissions.', 'error');
+                }
+            }
+        }
+
+        // Load registered devices
+        async function loadDevices() {
+            try {
+                if (!contract) {
+                    addLog('Contract not initialized', 'error');
+                    showAlert('Contract not initialized. Please connect your wallet first.', 'error');
+                    return;
+                }
+
+                addLog('Loading registered devices...');
+                
+                // Check if required methods exist
+                if (!contract.methods.getDeviceCount || !contract.methods.getAllDevices) {
+                    addLog('Required contract methods not found', 'error');
+                    showAlert('Contract methods not found. Please check the contract ABI.', 'error');
+                    return;
+                }
+                
+                // Get device count
+                const deviceCount = await contract.methods.getDeviceCount().call();
+                addLog(`Found ${deviceCount} registered devices`);
+                
+                if (deviceCount == 0) {
+                    document.getElementById('devicesList').innerHTML = '<p>No devices registered yet.</p>';
+                    return;
+                }
+
+                // Get all device IDs
+                const deviceIds = await contract.methods.getAllDevices().call();
+                
+                let devicesHtml = '';
+                
+                for (let i = 0; i < deviceIds.length; i++) {
+                    try {
+                        const deviceInfo = await contract.methods.getDevice(deviceIds[i]).call();
+                        const deviceId = web3.utils.hexToAscii(deviceIds[i]).replace(/\0/g, '');
+                        const isActive = deviceInfo[5];
+                        const registeredAt = new Date(deviceInfo[6] * 1000).toLocaleString();
+                        
+                        devicesHtml += `
+                            <div class="device-card">
+                                <h4>${deviceId}</h4>
+                                <span class="device-status ${isActive ? 'active' : 'inactive'}">
+                                    ${isActive ? 'Active' : 'Inactive'}
+                                </span>
+                                <p><strong>Registered:</strong> ${registeredAt}</p>
+                                <p><strong>Address:</strong> ${deviceInfo[7]}</p>
+                            </div>
+                        `;
+                    } catch (error) {
+                        addLog(`Error loading device ${i}: ${error.message}`, 'error');
+                    }
+                }
+                
+                document.getElementById('devicesList').innerHTML = devicesHtml;
+                
+            } catch (error) {
+                addLog(`Error loading devices: ${error.message}`, 'error');
+                showAlert(`Failed to load devices: ${error.message}`, 'error');
+            }
+        }
+
+        // Add log entry
+        function addLog(message, type = 'info') {
+            const timestamp = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.className = 'log-entry';
+            logEntry.innerHTML = `[${timestamp}] ${message}`;
+            
+            const logsContainer = document.getElementById('systemLogs');
+            logsContainer.appendChild(logEntry);
+            logsContainer.scrollTop = logsContainer.scrollHeight;
+        }
+
+        // Show alert
+        function showAlert(message, type) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.textContent = message;
+            
+            const container = document.getElementById('alertsContainer');
+            container.appendChild(alertDiv);
+            
+            // Remove alert after 5 seconds
+            setTimeout(() => {
+                alertDiv.remove();
+            }, 5000);
+        }
+
+        // Event listeners
+        document.getElementById('connectWallet').addEventListener('click', connectWallet);
+
+        // Validate hex input fields
+        document.querySelectorAll('input[maxlength="64"]').forEach(input => {
+            input.addEventListener('input', (e) => {
+                // Remove non-hex characters and convert to lowercase
+                e.target.value = e.target.value.replace(/[^0-9a-fA-F]/g, '').toLowerCase();
+                
+                // Validate field length and format
+                const fieldName = e.target.name;
+                const value = e.target.value;
+                
+                // Validate hex string
+                const hexRegex = /^[0-9a-f]{0,64}$/;
+                if (!hexRegex.test(value)) {
+                    e.target.classList.add('invalid');
+                    showAlert(`Invalid ${fieldName}. Must be 0-64 lowercase hex characters.`, 'error');
+                } else {
+                    e.target.classList.remove('invalid');
+                }
+            });
+        });
+
+        // Enhanced form validation before submission
+        document.getElementById('deviceRegistrationForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const formData = new FormData(e.target);
+            const deviceData = Object.fromEntries(formData.entries());
+            
+            // Validate all fields
+            const requiredFields = ['deviceId', 'publicKeyX', 'publicKeyY', 'macAddressHash', 'firmwareHash'];
+            let isValid = true;
+            
+            requiredFields.forEach(field => {
+                const input = document.getElementById(field);
+                const value = deviceData[field];
+                
+                // Check if field is empty
+                if (!value || value.trim() === '') {
+                    input.classList.add('invalid');
+                    showAlert(`${field} cannot be empty`, 'error');
+                    isValid = false;
+                    return;
+                }
+                
+                // Validate hex format and length
+                const hexRegex = /^[0-9a-f]{64}$/;
+                if (field !== 'deviceId' && !hexRegex.test(value)) {
+                    input.classList.add('invalid');
+                    showAlert(`${field} must be exactly 64 lowercase hex characters`, 'error');
+                    isValid = false;
+                }
+            });
+            
+            // Validate device ID
+            const deviceIdInput = document.getElementById('deviceId');
+            if (deviceData['deviceId'].length < 5) {
+                deviceIdInput.classList.add('invalid');
+                showAlert('Device ID must be at least 5 characters long', 'error');
+                isValid = false;
+            }
+            
+            // If validation fails, stop submission
+            if (!isValid) {
+                return;
+            }
+            
+            // Proceed with registration
+            await registerDevice(deviceData);
+        });
+
+        // Add CSS for invalid inputs
+        const styleTag = document.createElement('style');
+        styleTag.textContent = `
+            .form-group input.invalid {
+                border-color: #dc3545;
+                box-shadow: 0 0 0 0.2rem rgba(220, 53, 69, 0.25);
+            }
+        `;
+        document.head.appendChild(styleTag);
+
+        // Initialize on page load
+        window.addEventListener('load', async () => {
+            await loadConfig();
+            await initWeb3();
+            addLog('Admin panel initialized');
+        });
+
+        // Auto-refresh logs every 30 seconds
+        setInterval(() => {
+            fetch('/api/logs')
+                .then(response => response.json())
+                .then(data => {
+                    // You can update logs here if needed
+                })
+                .catch(error => console.error('Error fetching logs:', error));
+        }, 30000);
+    </script>
+</body>
+</html>

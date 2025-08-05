@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IoT System Connections & Architecture</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #2196F3;
+            --secondary-color: #4CAF50;
+            --background-color: #f5f5f5;
+            --text-color: #333;
+            --border-color: #ddd;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            margin: 0;
+            padding: 20px;
+            background-color: var(--background-color);
+            color: var(--text-color);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .section {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .section-title {
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+
+        .connection-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .connection-card {
+            background: white;
+            border-radius: 8px;
+            padding: 15px;
+            border: 1px solid var(--border-color);
+        }
+
+        .connection-card h3 {
+            color: var(--primary-color);
+            margin-top: 0;
+        }
+
+        .pin-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+
+        .pin-table th, .pin-table td {
+            padding: 10px;
+            border: 1px solid var(--border-color);
+            text-align: left;
+        }
+
+        .pin-table th {
+            background-color: #f0f0f0;
+        }
+
+        .architecture-diagram {
+            width: 100%;
+            margin: 20px 0;
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .protocol-info {
+            background: #e3f2fd;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+
+        .tech-stack {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .tech-item {
+            background: #fff;
+            padding: 10px 20px;
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .back-button {
+            display: inline-block;
+            padding: 10px 20px;
+            background-color: var(--primary-color);
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+
+        .back-button:hover {
+            background-color: #1976D2;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/about" class="back-button">
+            <i class="fas fa-arrow-left"></i> Back to About
+        </a>
+
+        <div class="section">
+            <h1 class="section-title">IoT System Connections & Architecture</h1>
+            
+            <div class="connection-grid">
+                <!-- DHT22 Temperature & Humidity Sensor -->
+                <div class="connection-card">
+                    <h3><i class="fas fa-thermometer-half"></i> DHT22 Sensor</h3>
+                    <p>Temperature & Humidity Sensor</p>
+                    <table class="pin-table">
+                        <tr>
+                            <th>Pin Function</th>
+                            <th>RPi GPIO</th>
+                        </tr>
+                        <tr>
+                            <td>Data (OUT)</td>
+                            <td>GPIO4 (Pin 7)</td>
+                        </tr>
+                        <tr>
+                            <td>VCC</td>
+                            <td>3.3V (Pin 1)</td>
+                        </tr>
+                        <tr>
+                            <td>GND</td>
+                            <td>Ground (Pin 6)</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <!-- Rain Sensor -->
+                <div class="connection-card">
+                    <h3><i class="fas fa-cloud-rain"></i> Rain Sensor</h3>
+                    <p>Water Detection Sensor</p>
+                    <table class="pin-table">
+                        <tr>
+                            <th>Pin Function</th>
+                            <th>RPi GPIO</th>
+                        </tr>
+                        <tr>
+                            <td>Digital Out</td>
+                            <td>GPIO17 (Pin 11)</td>
+                        </tr>
+                        <tr>
+                            <td>VCC</td>
+                            <td>5V (Pin 2)</td>
+                        </tr>
+                        <tr>
+                            <td>GND</td>
+                            <td>Ground (Pin 9)</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <!-- Ultrasonic Sensor -->
+                <div class="connection-card">
+                    <h3><i class="fas fa-wave-square"></i> HC-SR04 Sensor</h3>
+                    <p>Ultrasonic Distance Sensor</p>
+                    <table class="pin-table">
+                        <tr>
+                            <th>Pin Function</th>
+                            <th>RPi GPIO</th>
+                        </tr>
+                        <tr>
+                            <td>Trigger</td>
+                            <td>GPIO23 (Pin 16)</td>
+                        </tr>
+                        <tr>
+                            <td>Echo</td>
+                            <td>GPIO24 (Pin 18)</td>
+                        </tr>
+                        <tr>
+                            <td>VCC</td>
+                            <td>5V (Pin 4)</td>
+                        </tr>
+                        <tr>
+                            <td>GND</td>
+                            <td>Ground (Pin 20)</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2 class="section-title">System Architecture</h2>
+            <div class="architecture-diagram" id="architecture-diagram"></div>
+            
+            <div class="protocol-info">
+                <h3><i class="fas fa-exchange-alt"></i> Data Flow & Protocols</h3>
+                <p><strong>1. Sensor Data Collection:</strong></p>
+                <ul>
+                    <li>DHT22: Temperature & humidity readings every 15 seconds</li>
+                    <li>Rain Sensor: Continuous monitoring for water detection</li>
+                    <li>HC-SR04: Distance measurements every 15 seconds</li>
+                </ul>
+                
+                <p><strong>2. Data Processing & Security:</strong></p>
+                <ul>
+                    <li>AES-256 encryption for sensor data</li>
+                    <li>ECDSA signatures for data authenticity</li>
+                    <li>SHA-256 hashing for data integrity</li>
+                </ul>
+                
+                <p><strong>3. Data Transmission:</strong></p>
+                <ul>
+                    <li>MQTT Protocol over broker.hivemq.com</li>
+                    <li>Port: 1883</li>
+                    <li>Topics: iot/secure/{device_id}, iot/register/{device_id}</li>
+                </ul>
+            </div>
+
+            <div class="tech-stack">
+                <div class="tech-item">
+                    <i class="fas fa-microchip"></i>
+                    <span>Raspberry Pi 4</span>
+                </div>
+                <div class="tech-item">
+                    <i class="fas fa-server"></i>
+                    <span>Flask Backend</span>
+                </div>
+                <div class="tech-item">
+                    <i class="fas fa-link"></i>
+                    <span>Ethereum Blockchain</span>
+                </div>
+                <div class="tech-item">
+                    <i class="fas fa-database"></i>
+                    <span>SQLite Database</span>
+                </div>
+                <div class="tech-item">
+                    <i class="fas fa-shield-alt"></i>
+                    <span>ECDSA Security</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Include Mermaid for architecture diagram -->
+    <script src="https://cdn.jsdelivr.net/npm/mermaid/dist/mermaid.min.js"></script>
+    <script>
+        mermaid.initialize({ startOnLoad: true });
+        
+        const architectureDiagram = `
+        graph TB
+            subgraph Sensors
+                DHT22[DHT22 Temperature & Humidity]
+                RAIN[Rain Sensor]
+                ULTRA[HC-SR04 Ultrasonic]
+            end
+
+            subgraph RaspberryPi[Raspberry Pi Device]
+                SENSOR_DATA[Sensor Data Collection]
+                CRYPTO[Encryption & Signing]
+                MQTT_CLIENT[MQTT Client]
+            end
+
+            subgraph Backend[Flask Backend]
+                MQTT_BROKER[MQTT Broker]
+                AUTH[Authentication]
+                DB[SQLite Database]
+            end
+
+            subgraph Blockchain[Ethereum Blockchain]
+                SMART_CONTRACT[Smart Contract]
+                DEVICE_REG[Device Registry]
+                DATA_LOG[Data Logging]
+            end
+
+            DHT22 --> SENSOR_DATA
+            RAIN --> SENSOR_DATA
+            ULTRA --> SENSOR_DATA
+            
+            SENSOR_DATA --> CRYPTO
+            CRYPTO --> MQTT_CLIENT
+            MQTT_CLIENT --> MQTT_BROKER
+            
+            MQTT_BROKER --> AUTH
+            AUTH --> DB
+            AUTH --> SMART_CONTRACT
+            
+            SMART_CONTRACT --> DEVICE_REG
+            SMART_CONTRACT --> DATA_LOG
+        `;
+
+        // Render the architecture diagram
+        const diagram = document.getElementById('architecture-diagram');
+        diagram.innerHTML = architectureDiagram;
+        mermaid.init(undefined, diagram);
+    </script>
+</body>
+</html> 

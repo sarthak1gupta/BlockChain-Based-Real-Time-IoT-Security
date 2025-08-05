@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Unregister Device - IoT Admin</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #d32f2f;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #333;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 16px;
+        }
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-right: 10px;
+        }
+        .btn-danger {
+            background-color: #d32f2f;
+            color: white;
+        }
+        .btn-danger:hover {
+            background-color: #b71c1c;
+        }
+        .btn-secondary {
+            background-color: #6c757d;
+            color: white;
+        }
+        .btn-secondary:hover {
+            background-color: #5a6268;
+        }
+        .alert {
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+        .alert-success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .alert-danger {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .alert-info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .device-info {
+            background-color: #f8f9fa;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 20px 0;
+        }
+        .device-info h3 {
+            margin-top: 0;
+            color: #495057;
+        }
+        .info-item {
+            margin-bottom: 8px;
+        }
+        .info-label {
+            font-weight: bold;
+            color: #6c757d;
+        }
+        .warning-box {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 20px 0;
+        }
+        .navigation {
+            text-align: center;
+            margin-top: 30px;
+        }
+        .navigation a {
+            color: #007bff;
+            text-decoration: none;
+            margin: 0 10px;
+        }
+        .navigation a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🗑️ Unregister IoT Device</h1>
+        
+        <div class="warning-box">
+            <strong>⚠️ Warning:</strong> Unregistering a device will permanently remove it from the blockchain and delete all associated data logs. This action cannot be undone.
+        </div>
+
+        <div id="alertContainer"></div>
+
+        <form id="deviceSearchForm">
+            <div class="form-group">
+                <label for="deviceId">Device ID:</label>
+                <input type="text" id="deviceId" name="deviceId" placeholder="Enter device ID to search" required>
+            </div>
+            <button type="submit" class="btn btn-secondary">🔍 Search Device</button>
+        </form>
+
+        <div id="deviceInfo" style="display: none;"></div>
+
+        <div id="unregisterSection" style="display: none;">
+            <div class="warning-box">
+                <strong>⚠️ Final Warning:</strong> You are about to permanently unregister this device. All data logs will be deleted. Please confirm by clicking the button below.
+            </div>
+            <button id="unregisterBtn" class="btn btn-danger">🗑️ Unregister Device</button>
+            <button id="cancelBtn" class="btn btn-secondary">❌ Cancel</button>
+        </div>
+
+        <div class="navigation">
+            <a href="/admin">← Back to Admin Dashboard</a> |
+            <a href="/admin/register">Register New Device</a> |
+            <a href="/dashboard">View Dashboard</a>
+        </div>
+    </div>
+
+    <script>
+        let currentDeviceId = null;
+        let currentDeviceData = null;
+
+        // Show alert messages
+        function showAlert(message, type = 'info') {
+            const alertContainer = document.getElementById('alertContainer');
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.innerHTML = message;
+            alertContainer.innerHTML = '';
+            alertContainer.appendChild(alertDiv);
+            
+            // Auto-hide success/info messages after 5 seconds
+            if (type === 'success' || type === 'info') {
+                setTimeout(() => {
+                    alertDiv.remove();
+                }, 5000);
+            }
+        }
+
+        // Search for device
+        document.getElementById('deviceSearchForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const deviceId = document.getElementById('deviceId').value.trim();
+            if (!deviceId) {
+                showAlert('Please enter a device ID', 'danger');
+                return;
+            }
+
+            try {
+                showAlert('🔍 Searching for device...', 'info');
+                
+                const response = await fetch(`/api/device_status/${encodeURIComponent(deviceId)}`);
+                const data = await response.json();
+
+                if (response.ok) {
+                    currentDeviceId = deviceId;
+                    currentDeviceData = data;
+                    displayDeviceInfo(data);
+                    showAlert('✅ Device found! Review the information below.', 'success');
+                } else {
+                    showAlert(`❌ Device not found: ${data.error}`, 'danger');
+                    hideDeviceInfo();
+                }
+            } catch (error) {
+                showAlert(`❌ Error searching for device: ${error.message}`, 'danger');
+                hideDeviceInfo();
+            }
+        });
+
+        // Display device information
+        function displayDeviceInfo(data) {
+            const deviceInfo = document.getElementById('deviceInfo');
+            const unregisterSection = document.getElementById('unregisterSection');
+            
+            deviceInfo.innerHTML = `
+                <div class="device-info">
+                    <h3>📱 Device Information</h3>
+                    <div class="info-item">
+                        <span class="info-label">Device ID:</span> ${data.device_id}
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Device ID Hash:</span> ${data.device_id_hash}
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Status:</span> ${data.is_active ? '🟢 Active' : '🔴 Inactive'}
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Registered At:</span> ${new Date(data.registered_at * 1000).toLocaleString()}
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Registered By:</span> ${data.registered_by}
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">MAC Address Hash:</span> ${data.mac_address_hash}
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Firmware Hash:</span> ${data.firmware_hash}
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Public Key X:</span> ${data.public_key_x}
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">Public Key Y:</span> ${data.public_key_y}
+                    </div>
+                </div>
+            `;
+            
+            deviceInfo.style.display = 'block';
+            unregisterSection.style.display = 'block';
+        }
+
+        // Hide device information
+        function hideDeviceInfo() {
+            document.getElementById('deviceInfo').style.display = 'none';
+            document.getElementById('unregisterSection').style.display = 'none';
+            currentDeviceId = null;
+            currentDeviceData = null;
+        }
+
+        // Unregister device
+        document.getElementById('unregisterBtn').addEventListener('click', async function() {
+            if (!currentDeviceId) {
+                showAlert('❌ No device selected', 'danger');
+                return;
+            }
+
+            // Double confirmation
+            if (!confirm(`Are you absolutely sure you want to unregister device "${currentDeviceId}"?\n\nThis will:\n- Remove the device from the blockchain\n- Delete all associated data logs\n- This action CANNOT be undone\n\nClick OK to proceed or Cancel to abort.`)) {
+                return;
+            }
+
+            try {
+                showAlert('🔄 Unregistering device...', 'info');
+                
+                const response = await fetch('/api/unregister_device', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        device_id: currentDeviceId
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showAlert(`✅ Device "${currentDeviceId}" has been successfully unregistered!\n📄 Transaction Hash: ${data.tx_hash}`, 'success');
+                    hideDeviceInfo();
+                    document.getElementById('deviceId').value = '';
+                } else {
+                    showAlert(`❌ Failed to unregister device: ${data.error}`, 'danger');
+                }
+            } catch (error) {
+                showAlert(`❌ Error unregistering device: ${error.message}`, 'danger');
+            }
+        });
+
+        // Cancel unregistration
+        document.getElementById('cancelBtn').addEventListener('click', function() {
+            hideDeviceInfo();
+            document.getElementById('deviceId').value = '';
+            showAlert('❌ Unregistration cancelled', 'info');
+        });
+    </script>
+</body>
+</html>
